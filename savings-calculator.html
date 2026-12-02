@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정기적금 이자 계산기 | M.B’ house</title>
+</head>
+<body>
+<main>
+<section class="mb-savings" aria-label="정기적금 이자 계산기">
+  <style>
+    .mb-savings { max-width:38rem; margin:1.5rem auto; padding:clamp(14px,4vw,26px); border:1px solid #ccd9ed; border-radius:16px; color:#123050; background:#f1f6fc; font:1rem/1.55 system-ui,sans-serif; }
+    .mb-savings * { box-sizing:border-box; }
+    .mb-savings h2 { margin:0 0 .4rem; font-size:1.4rem; }
+    .mb-savings p { margin:.5rem 0 1rem; }
+    .mb-savings .mb-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:12px; }
+    .mb-savings label { display:block; font-weight:700; min-width:0; }
+    .mb-savings input { display:block; width:100%; margin-top:4px; padding:8px; min-height:44px; border:1px solid #788da8; border-radius:6px; background:white; color:#123050; font:inherit; }
+    .mb-savings button { margin:12px 8px 0 0; padding:8px 14px; min-height:44px; border:1px solid #174a85; border-radius:6px; background:#174a85; color:white; font:inherit; cursor:pointer; }
+    .mb-savings button[type=reset] { background:white; color:#174a85; }
+    .mb-savings :focus-visible { outline:3px solid #1762ad; outline-offset:3px; }
+    .mb-savings dl { margin:14px 0; padding:10px 12px; background:white; border-radius:8px; }
+    .mb-savings dl div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:0 8px; padding:5px 0; border-bottom:1px solid #e1e8f2; }
+    .mb-savings dl div:last-child { border-bottom:0; }
+    .mb-savings dd { margin:0 0 0 auto; font-weight:700; font-variant-numeric:tabular-nums; }
+    .mb-savings .mb-error { color:#8a2519; }
+  </style>
+  <h2>정기적금 이자 계산기</h2>
+  <p>매월 같은 금액을 약정일에 납입해 만기까지 유지하는 월 단위 단리 계산입니다.</p>
+  <form data-mb-form novalidate>
+    <div class="mb-fields">
+      <label>월 납입액 (원)<input name="monthly" inputmode="numeric" value="500000" required></label>
+      <label>납입 기간 (개월)<input name="months" inputmode="numeric" value="12" required></label>
+      <label>연이율 (%)<input name="rate" inputmode="decimal" value="4.00" required></label>
+    </div>
+    <button type="submit">계산하기</button>
+    <button type="reset">기본값 복원</button>
+  </form>
+  <p class="mb-error" data-mb-error role="alert" hidden></p>
+  <dl data-mb-results aria-live="polite" aria-atomic="true">
+    <div><dt>납입 원금</dt><dd data-value="principal">—</dd></div>
+    <div><dt>세전 이자</dt><dd data-value="gross">—</dd></div>
+    <div><dt>예상 세금</dt><dd data-value="tax">—</dd></div>
+    <div><dt>예상 세후 이자</dt><dd data-value="net">—</dd></div>
+    <div><dt><strong>예상 세후 만기 수령액</strong></dt><dd data-value="total">—</dd></div>
+  </dl>
+  <small>일반과세 15.4%를 가정합니다. 세전·세후 이자를 원 단위로 반올림하고, 표시용 세금은 두 값의 차이입니다. 입금일, 우대금리, 중도해지, 과세 구분과 금융회사 절사 기준에 따라 실제 수령액이 달라질 수 있습니다.</small>
+  <noscript><p>계산하려면 브라우저의 JavaScript 기능을 켜 주세요.</p></noscript>
+  <script>
+    (() => {
+      const calculator = document.currentScript.closest('.mb-savings');
+      const form = calculator.querySelector('[data-mb-form]');
+      const error = calculator.querySelector('[data-mb-error]');
+      const fields = [...form.querySelectorAll('input')];
+      const outputs = [...calculator.querySelectorAll('[data-value]')];
+      const won = new Intl.NumberFormat('ko-KR');
+      const round = (numerator, denominator) => (numerator * 2n + denominator) / (denominator * 2n);
+      const whole = /^[0-9]+$/;
+      const grouped = /^[0-9]{1,3}(,[0-9]{3})+$/;
+      const ratePattern = /^[0-9]+(\.[0-9]{1,2})?$/;
+
+      function update(announceError) {
+        const [monthlyField, monthsField, rateField] = fields;
+        const amountText = monthlyField.value.trim();
+        const monthsText = monthsField.value.trim();
+        const rateText = rateField.value.trim();
+        const amount = Number(amountText.replaceAll(',', ''));
+        const months = Number(monthsText);
+        const rate = Number(rateText);
+        const inputs = [
+          [(whole.test(amountText) || grouped.test(amountText)) && amount >= 1 && amount <= 1_000_000_000, '월 납입액은 1원에서 10억 원 사이의 정수로 넣어 주세요.'],
+          [whole.test(monthsText) && months >= 1 && months <= 120, '납입 기간은 1개월에서 120개월 사이의 정수로 넣어 주세요.'],
+          [ratePattern.test(rateText) && rate >= 0 && rate <= 100, '연이율은 0%에서 100% 사이의 숫자로 입력해 주세요. 소수는 두 자리까지 넣을 수 있어요.']
+        ];
+        const invalid = inputs.findIndex(([valid]) => !valid);
+        fields.forEach((field, index) => field.setAttribute('aria-invalid', String(announceError && !inputs[index][0])));
+        error.hidden = invalid < 0 || !announceError;
+        error.textContent = error.hidden ? '' : inputs[invalid][1];
+        if (invalid >= 0) {
+          outputs.forEach(output => { output.textContent = '—'; });
+          if (announceError) fields[invalid].focus();
+          return;
+        }
+
+        const monthly = BigInt(amount);
+        const count = BigInt(months);
+        const rateHundredths = BigInt(Math.round(rate * 100));
+        const numerator = monthly * count * (count + 1n) / 2n * rateHundredths;
+        const denominator = 120_000n;
+        const principal = monthly * count;
+        const gross = round(numerator, denominator);
+        const net = round(numerator * 846n, denominator * 1000n);
+        const result = {principal, gross, tax:gross - net, net, total:principal + net};
+        outputs.forEach(output => { output.textContent = won.format(result[output.dataset.value]) + '원'; });
+      }
+      form.addEventListener('submit', event => { event.preventDefault(); update(true); });
+      form.addEventListener('reset', () => setTimeout(() => update(false), 0));
+      form.addEventListener('input', () => {
+        error.hidden = true;
+        fields.forEach(field => field.removeAttribute('aria-invalid'));
+        outputs.forEach(output => { output.textContent = '—'; });
+      });
+      update(false);
+    })();
+  </script>
+</section>
+</main>
+</body>
+</html>
