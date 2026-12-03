@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151310">
+  <meta name="description" content="월 납입액, 기간, 연이율을 입력해 정기적금의 세전·세후 이자와 예상 만기 수령액을 계산하세요.">
+  <title>적금 이자 계산기 | M.B' house</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #151310; color: #fff5e0; font: 16px/1.6 system-ui, -apple-system, sans-serif; }
+    main { width: min(100% - 32px, 660px); margin: 32px auto; }
+    header p, footer, .note { color: #decda9; }
+    header p { margin: 0 0 16px; }
+    .brand { color: #f2cb82; font-weight: 700; }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); margin: 2px 0; }
+    .panel, .result { background: #232019; border: 1px solid #665535; border-radius: 18px; padding: clamp(15px, 4vw, 24px); }
+    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    label { display: grid; gap: 6px; font-weight: 650; }
+    input, button { font: inherit; min-height: 46px; border-radius: 8px; }
+    input { width: 100%; padding: 9px 10px; color: #fff5e0; background: #181610; border: 1px solid #9e875a; }
+    button { margin-top: 16px; padding: 8px 16px; border: 0; color: #211806; background: #f2cb82; font-weight: 750; cursor: pointer; }
+    :focus-visible { outline: 3px solid #fce1aa; outline-offset: 3px; }
+    .result { margin-top: 14px; }
+    .summary { margin: 0; font-weight: 650; }
+    .total { display: block; color: #ffdb98; margin: 2px 0 12px; font-size: clamp(1.65rem, 5vw, 2.5rem); overflow-wrap: anywhere; }
+    dl { margin: 0; }
+    dl div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #665535; padding: 6px 0; }
+    dd { margin: 0; text-align: right; font-weight: 650; overflow-wrap: anywhere; }
+    .note, footer { font-size: .89rem; }
+    .error { color: #ffb8a7; margin-bottom: 0; }
+    a { color: #ffdb98; }
+    @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } main { margin: 20px auto; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="brand">M.B' house</span>
+      <h1>적금 이자 계산기</h1>
+      <p>월 납입액과 기간, 연이율을 바꿔 예상 만기 수령액을 확인해 보세요.</p>
+    </header>
+    <form class="panel" id="savings" novalidate>
+      <div class="fields">
+        <label>월 납입액 (만 원)
+          <input id="amount" type="number" inputmode="decimal" min="0.0001" max="100000" step="0.0001" value="50" required aria-describedby="amount-help">
+        </label>
+        <label>납입 기간 (개월)
+          <input id="months" type="number" inputmode="numeric" min="1" max="360" step="1" value="12" required>
+        </label>
+        <label>연이율 (%)
+          <input id="rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="4" required>
+        </label>
+      </div>
+      <p id="amount-help" class="note">50만 원을 매달 넣는다면 50을 입력하세요. 매월 같은 금액을 제때 납입하는 단리 적금과 일반과세 15.4%를 기준으로 계산합니다.</p>
+      <button type="reset">예시 값으로 되돌리기</button>
+      <p class="error" id="error" role="status" hidden></p>
+    </form>
+    <section class="result" id="results" aria-label="계산 결과" aria-live="polite">
+      <p class="summary">예상 만기 수령액</p>
+      <strong class="total" id="total"></strong>
+      <dl>
+        <div><dt>납입 원금</dt><dd id="principal"></dd></div>
+        <div><dt>세전 이자</dt><dd id="gross"></dd></div>
+        <div><dt>예상 세금</dt><dd id="tax"></dd></div>
+        <div><dt>세후 이자</dt><dd id="net"></dd></div>
+      </dl>
+    </section>
+    <noscript><p>계산하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+    <p class="note">세전 이자 계산식은 월 납입액 × (연이율 ÷ 100) ÷ 12 × 기간 × (기간 + 1) ÷ 2입니다. 세전 이자와 예상 세금은 각각 원 단위로 반올림합니다. 납입 날짜, 은행의 원 단위 처리, 과세 조건과 중도해지에 따라 실제 수령액은 다를 수 있습니다.</p>
+    <footer><a href="https://omoney.kbstar.com/quics?page=C041978">참고 · KB국민은행 적금 금융계산기</a></footer>
+  </main>
+  <script>
+    "use strict";
+
+    const taxRate = 0.154;
+    const currency = new Intl.NumberFormat("ko-KR");
+    const form = document.querySelector("#savings");
+    const amountInput = document.querySelector("#amount");
+    const monthsInput = document.querySelector("#months");
+    const rateInput = document.querySelector("#rate");
+    const results = document.querySelector("#results");
+    const error = document.querySelector("#error");
+
+    function calculate(monthlyWon, months, annualRatePercent) {
+      const principal = monthlyWon * months;
+      const holdingMonths = months * (months + 1) / 2;
+      const rateBasisPoints = Math.round(annualRatePercent * 100);
+      const gross = Math.round(monthlyWon * rateBasisPoints * holdingMonths / 120000);
+      const tax = Math.round(gross * taxRate);
+      const net = gross - tax;
+      return { principal, gross, tax, net, total: principal + net };
+    }
+
+    function render() {
+      const valid = form.checkValidity();
+      results.hidden = !valid;
+      error.hidden = valid;
+      if (!valid) {
+        error.textContent = "월 납입액은 1원~10억 원, 기간은 1~360개월, 연이율은 0~100%에서 입력해 주세요. 연이율은 소수 둘째 자리까지 입력할 수 있어요.";
+        return;
+      }
+
+      const values = calculate(Math.round(amountInput.valueAsNumber * 10000), monthsInput.valueAsNumber, rateInput.valueAsNumber);
+      for (const [key, value] of Object.entries(values)) {
+        document.getElementById(key).textContent = currency.format(value) + "원";
+      }
+    }
+
+    form.addEventListener("input", render);
+    form.addEventListener("submit", event => event.preventDefault());
+    form.addEventListener("reset", () => setTimeout(render, 0));
+    render();
+  </script>
+</body>
+</html>
