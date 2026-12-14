@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="주택가격, 선순위채권 등, 전세보증금으로 HUG 전세보증금 반환보증의 산식상 한도를 확인하세요.">
+  <title>보증한도 간편 계산기 | M.B’ house</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif;
+      background: #eff4f0;
+      color: #182c25;
+      line-height: 1.6;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(960px, calc(100% - 32px)); margin: 36px auto; }
+    header {
+      padding: clamp(24px, 5vw, 44px);
+      border-radius: 24px;
+      background: #163c32;
+      color: #fff;
+    }
+    .brand { margin: 0 0 12px; color: #c4e8d6; font-size: .94rem; font-weight: 750; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.65rem, 4.5vw, 2.7rem); line-height: 1.25; }
+    header h1 + p { margin-top: 10px; color: #e1f3ea; }
+    h2 { font-size: 1.16rem; }
+    .layout {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 16px 0;
+      align-items: start;
+    }
+    .card { background: #fff; border: 1px solid #d6e3dc; border-radius: 20px; padding: clamp(18px, 4vw, 28px); }
+    .field { margin-top: 16px; }
+    label { display: block; font-weight: 700; }
+    .hint, .muted { color: #435c51; font-size: .9rem; }
+    .money-field { position: relative; margin-top: 5px; }
+    .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #435c51; }
+    input, select, button { font: inherit; }
+    input, select {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid #789389;
+      border-radius: 10px;
+      background: #fff;
+      color: inherit;
+      padding: 8px 12px;
+    }
+    input { padding-right: 52px; }
+    select { margin-top: 5px; }
+    :focus-visible { outline: 3px solid #237b63; outline-offset: 3px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    button { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid #87a99a; background: #f2f8f4; color: #184437; cursor: pointer; font-weight: 700; }
+    button[type="submit"] { flex: 1 0 116px; background: #215c49; border-color: #215c49; color: white; }
+    #error { margin-top: 10px; color: #9b2c1f; }
+    #result-value { display: block; margin: 16px 0; font-size: clamp(1.45rem, 5vw, 2rem); font-weight: 800; color: #165640; overflow-wrap: anywhere; }
+    dl { margin: 16px 0 0; }
+    dl div { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; border-top: 1px solid #dce7e1; padding: 10px 0; }
+    dt { color: #435c51; }
+    dd { margin: 0; font-weight: 700; }
+    #regional-check { margin: 10px 0; font-weight: 700; }
+    .over { color: #9b2c1f; }
+    .formula { margin-top: 14px; padding: 12px; background: #eff6f1; border-radius: 10px; }
+    footer p + p { margin-top: 8px; }
+    a { color: #185f49; text-underline-offset: .2em; }
+    [hidden] { display: none !important; }
+    @media (max-width: 680px) {
+      main { margin: 16px auto; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">M.B’ house</p>
+      <h1>보증한도 간편 계산기</h1>
+      <p>HUG 전세보증금 반환보증의 산식상 한도와 내 전세보증금을 비교해요.</p>
+    </header>
+
+    <div class="layout">
+      <section class="card" aria-labelledby="inputs-title">
+        <h2 id="inputs-title">계약 정보 입력</h2>
+        <form id="calculator" novalidate>
+          <div class="field">
+            <label for="price">HUG 기준 주택가격</label>
+            <p class="hint" id="price-help">HUG가 인정하는 주택가격을 입력하세요. 3억 원이면 30,000이에요.</p>
+            <div class="money-field"><input id="price" inputmode="decimal" aria-describedby="price-help price-unit" required><span class="unit" id="price-unit">만원</span></div>
+          </div>
+          <div class="field">
+            <label for="prior">선순위채권 등</label>
+            <p class="hint" id="prior-help">등기부의 선순위 근저당 채권최고액 등 HUG 기준 차감액을 합산하세요. 확인 후 해당 금액이 없으면 0을 입력하세요.</p>
+            <div class="money-field"><input id="prior" inputmode="decimal" aria-describedby="prior-help prior-unit" required><span class="unit" id="prior-unit">만원</span></div>
+          </div>
+          <div class="field">
+            <label for="deposit">전세보증금</label>
+            <div class="money-field"><input id="deposit" inputmode="decimal" aria-describedby="deposit-unit" required><span class="unit" id="deposit-unit">만원</span></div>
+          </div>
+          <div class="field">
+            <label for="region">주택 소재지</label>
+            <select id="region" required>
+              <option value="">지역을 선택하세요</option>
+              <option value="capital">수도권 (서울·경기·인천)</option>
+              <option value="other">수도권 외</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button type="submit">한도 계산하기</button>
+            <button type="button" id="example">예시 넣기</button>
+            <button type="reset">초기화</button>
+          </div>
+          <p id="error" role="alert" hidden></p>
+        </form>
+        <noscript><p>계산하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+      </section>
+
+      <section class="card" id="results" aria-labelledby="results-title" aria-describedby="result-value" tabindex="-1">
+        <h2 id="results-title">산식상 보증한도</h2>
+        <p id="empty-result" class="muted">금액을 입력하면 한도와 보증금의 차이가 표시돼요.</p>
+        <div id="calculated" hidden>
+          <p id="result-value"></p>
+          <dl>
+            <div><dt>입력한 전세보증금</dt><dd id="deposit-value"></dd></div>
+            <div><dt id="difference-label">한도와의 차이</dt><dd id="difference-value"></dd></div>
+            <div><dt>지역별 상품 보증금 상한</dt><dd id="ceiling-value"></dd></div>
+          </dl>
+          <p id="regional-check"></p>
+        </div>
+        <p class="formula">주택가격 × 90% − 선순위채권 등<br><span class="muted">계산값이 0원 미만이면 0원으로 표시해요.</span></p>
+      </section>
+    </div>
+
+    <footer class="card muted">
+      <p>월세가 없는 전세 계약을 기준으로 금액을 비교합니다. 실제 가입 여부는 HUG가 주택가격 산정 기준, 선순위채권 비율, 주택 유형, 계약 조건 등을 심사해 결정해요. 단독·다가구·다중주택은 다른 임차인의 보증금 등도 공식 안내에서 확인하세요.</p>
+      <p>기준 확인일 2026년 12월 14일 · <a href="https://www.khug.or.kr/hug/web/ig/dr/igdr000001.jsp">HUG 공식 전세보증금 반환보증 안내</a></p>
+      <p>입력한 금액은 이 페이지에서만 계산해요. <a href="./">M.B’ house 계산기 모음</a></p>
+    </footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const byId = (id) => document.getElementById(id);
+    const form = byId("calculator");
+    const monetaryFields = [
+      { id: "price", label: "HUG 기준 주택가격", allowsZero: false },
+      { id: "prior", label: "선순위채권 등", allowsZero: true },
+      { id: "deposit", label: "전세보증금", allowsZero: false }
+    ];
+    const wonFormatter = new Intl.NumberFormat("ko-KR");
+
+    function parseWon(raw) {
+      const value = raw.trim();
+      // Inputs are in 만원. Up to four decimal places preserve individual won.
+      if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,4})?$/.test(value)) return null;
+      const [integer, fraction = ""] = value.replace(/,/g, "").split(".");
+      if (integer.length > 10) return null;
+      return BigInt(integer) * 10000n + BigInt(fraction.padEnd(4, "0"));
+    }
+
+    function calculateLimit(price, prior, deposit, region) {
+      const rawLimit = price * 90n / 100n - prior;
+      const limit = rawLimit > 0n ? rawLimit : 0n;
+      const difference = limit - deposit;
+      const ceiling = region === "capital" ? 700000000n : 500000000n;
+      return { limit, difference, ceiling };
+    }
+
+    function formatWon(value) {
+      return wonFormatter.format(value) + "원";
+    }
+
+    function clearOutput() {
+      byId("calculated").hidden = true;
+      byId("empty-result").hidden = false;
+      byId("error").hidden = true;
+      for (const field of form.querySelectorAll("[aria-invalid]")) {
+        field.removeAttribute("aria-invalid");
+      }
+    }
+
+    function showError(field, message) {
+      byId("error").textContent = message;
+      byId("error").hidden = false;
+      field.setAttribute("aria-invalid", "true");
+      field.focus();
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearOutput();
+
+      const amounts = {};
+      for (const { id, label, allowsZero } of monetaryFields) {
+        const field = byId(id);
+        const amount = parseWon(field.value);
+        if (amount === null || (!allowsZero && amount === 0n)) {
+          const range = allowsZero ? "0 이상의" : "0보다 큰";
+          showError(field, label + " 항목에 " + range + " 금액을 만원 단위로 입력하세요. 정수 10자리, 소수 4자리까지 입력할 수 있어요.");
+          return;
+        }
+        amounts[id] = amount;
+      }
+
+      const region = byId("region");
+      if (!region.value) {
+        showError(region, "주택 소재지를 선택하세요.");
+        return;
+      }
+
+      const { limit, difference, ceiling } = calculateLimit(amounts.price, amounts.prior, amounts.deposit, region.value);
+      byId("result-value").textContent = formatWon(limit);
+      byId("deposit-value").textContent = formatWon(amounts.deposit);
+      byId("difference-label").textContent = difference < 0n ? "산식상 한도 초과액" : "산식상 한도 여유액";
+      byId("difference-value").textContent = formatWon(difference < 0n ? -difference : difference);
+      byId("difference-value").classList.toggle("over", difference < 0n);
+      byId("ceiling-value").textContent = formatWon(ceiling);
+
+      const exceedsCeiling = amounts.deposit > ceiling;
+      const regionalCheck = byId("regional-check");
+      regionalCheck.textContent = exceedsCeiling
+        ? "지역별 상품 보증금 상한을 " + formatWon(amounts.deposit - ceiling) + " 초과해요."
+        : "입력한 보증금은 지역별 상품 상한 이내예요.";
+      regionalCheck.classList.toggle("over", exceedsCeiling);
+      byId("empty-result").hidden = true;
+      byId("calculated").hidden = false;
+      byId("results").focus();
+    });
+
+    form.addEventListener("input", clearOutput);
+    form.addEventListener("change", clearOutput);
+    form.addEventListener("reset", clearOutput);
+    byId("example").addEventListener("click", () => {
+      byId("price").value = "30,000";
+      byId("prior").value = "5,000";
+      byId("deposit").value = "20,000";
+      byId("region").value = "capital";
+      form.requestSubmit();
+    });
+  </script>
+</body>
+</html>
