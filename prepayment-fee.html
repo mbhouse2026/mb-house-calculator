@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="상환할 원금, 약정 수수료율, 기준 기간과 잔여일수로 대출 중도상환수수료를 계산하세요.">
+<meta name="theme-color" content="#142d4e">
+<title>중도상환수수료 계산기 | M.B' house</title>
+<style>
+:root{color-scheme:light;--navy:#142d4e;--ink:#172334;--muted:#4d5d71;--line:#cbd6e3;--blue:#205ca5;--surface:#f2f7ff}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;color:var(--ink);font:1rem/1.6 system-ui,-apple-system,"Malgun Gothic",sans-serif;word-break:keep-all}
+main, .banner{width:min(100% - 32px,780px);margin-inline:auto}
+header{background:linear-gradient(117deg,#102746,#245a91);color:white;padding:26px 0 32px}
+.brand{color:#e1edff;text-decoration:none;font-weight:700}
+h1{font-size:clamp(1.75rem,5vw,2.65rem);line-height:1.22;margin:14px 0 8px;letter-spacing:-.045em}
+header p{color:#e1edff;margin:0}
+main{padding:20px 0 36px}
+.panel{background:#fff;border:1px solid #dce5ef;border-radius:18px;padding:clamp(16px,4vw,30px);box-shadow:0 8px 27px #16365b0a}
+h2{font-size:1.25rem;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:17px 20px}
+label{display:block;font-weight:700}
+input{font:inherit;width:100%;height:46px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);margin:5px 0 2px;background:white}
+small,.muted{font-size:.9rem;color:var(--muted)}
+.field small{display:block}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+button{font:inherit;font-weight:700;border:0;border-radius:9px;padding:10px 14px;min-height:44px;color:var(--navy);background:#eaf0f7;cursor:pointer}
+.primary{background:var(--blue);color:white}
+a{color:#20548f;text-underline-offset:3px}
+:focus-visible{outline:3px solid #aa6700;outline-offset:3px}
+[aria-invalid="true"]{border-color:#a52827}
+.error{margin:12px 0 0;color:#962727}
+.error:empty{margin:0}
+.result{background:var(--surface);border:1px solid #ccdef4;border-radius:13px;margin-top:18px;padding:16px}
+.result output{display:block;line-height:1.2;color:var(--navy);font-weight:850;font-size:clamp(1.6rem,6vw,2.5rem);margin:4px 0 10px;overflow-wrap:anywhere}
+.breakdown{margin:0}
+.breakdown div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #cedff2;padding:5px 0}
+.breakdown dd{margin:0;text-align:right;font-weight:650}
+.result p{margin-bottom:0}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:700}
+.notes{margin:16px 0 0}
+.notes p{margin:6px 0}
+@media(max-width:560px){.grid{grid-template-columns:1fr;gap:12px}.primary{width:100%}.actions button:not(.primary){flex:1}}
+</style>
+</head>
+<body>
+<header><div class="banner">
+<a class="brand" href="./">M.B' house 계산기 센터</a>
+<h1>중도상환수수료 계산기</h1>
+<p>주택담보대출을 갈아타거나 원금을 미리 갚을 때 예상 수수료를 알아보세요.</p>
+</div></header>
+<main>
+<section class="panel" aria-labelledby="inputs-title">
+<h2 id="inputs-title">대출 약정 정보</h2>
+<form id="calculator" autocomplete="off" novalidate>
+<div class="grid">
+<div class="field">
+<label for="principal">미리 갚을 원금 (원)</label>
+<input id="principal" type="text" inputmode="numeric" maxlength="24" placeholder="예: 100,000,000" aria-describedby="principal-help" required>
+<small id="principal-help">전액 상환이면 남은 원금, 부분 상환이면 이번에 갚을 원금을 입력하세요.</small>
+</div>
+<div class="field">
+<label for="rate">약정 수수료율 (%)</label>
+<input id="rate" type="text" inputmode="decimal" maxlength="10" placeholder="예: 0.6" aria-describedby="rate-help" required>
+<small id="rate-help">대출 금리와 별개예요. 약정서에서 중도상환수수료율을 확인하세요.</small>
+</div>
+<div class="field">
+<label for="basis">수수료 계산 기준 기간 (일)</label>
+<input id="basis" type="text" inputmode="numeric" maxlength="8" placeholder="예: 1,096" aria-describedby="basis-help" required>
+<small id="basis-help">약정 계산식에서 분모로 쓰는 일수예요.</small>
+</div>
+<div class="field">
+<label for="remaining">상환 예정일 기준 잔여일수 (일)</label>
+<input id="remaining" type="text" inputmode="numeric" maxlength="8" placeholder="예: 548" aria-describedby="remaining-help" required>
+<small id="remaining-help">약정 계산식의 잔여일수를 입력하세요. 은행에서 수수료 부과기간 종료를 확인한 경우 0을 입력하세요.</small>
+</div>
+<div class="field">
+<label for="waiver">이번 상환에 적용되는 면제 원금 (원)</label>
+<input id="waiver" type="text" inputmode="numeric" maxlength="24" placeholder="면제액이 없으면 비워두세요" aria-describedby="waiver-help">
+<small id="waiver-help">부분 상환 면제 등으로 수수료 부과 대상에서 제외되는 원금이에요. 이번 상환에 적용되는 금액만 입력하세요.</small>
+</div>
+</div>
+<div class="actions">
+<button class="primary" type="submit">예상 수수료 계산</button>
+<button type="button" id="example">예시 입력</button>
+<button type="reset">초기화</button>
+</div>
+<p id="error" class="error" role="status"></p>
+</form>
+<section class="result" id="result" aria-label="계산 결과" hidden>
+<strong>예상 중도상환수수료</strong>
+<output id="fee" form="calculator" aria-live="polite"></output>
+<dl class="breakdown">
+<div><dt>수수료 부과 대상 원금</dt><dd id="net"></dd></div>
+<div><dt>약정 수수료율</dt><dd id="used-rate"></dd></div>
+<div><dt>잔여일수 / 기준 기간</dt><dd id="used-days"></dd></div>
+</dl>
+<p class="muted">원 단위 반올림으로 표시했어요. 실제 납부액은 기존 금융회사에서 상환 예정일 기준으로 확인하세요.</p>
+</section>
+<details>
+<summary>계산식과 약정서에서 확인할 항목</summary>
+<p><strong>예상 수수료 = (상환 원금 − 적용되는 면제 원금) × 약정 수수료율 × (잔여일수 ÷ 기준 기간)</strong></p>
+<p>잔여일수에 비례해 부과하는 상품을 위한 계산기예요. 기준 기간과 잔여일수는 금융회사의 약정 산정 기준을 따르세요. 별도 산식, 면제 조건 또는 원 미만 처리 방식이 있는 상품은 [공식 안내 확인 필요].</p>
+<p>갈아타기 비용에는 상품에 따라 상환일까지의 이자, 인지세, 등기 비용 등이 포함될 수 있어요.</p>
+<p><a href="https://www.tossbank.com/articles/mortgage-loan">토스뱅크 주택담보대출 계산식 예시</a> · <a href="https://www.fsc.go.kr/po020201/83840">금융위원회 수수료 개편 안내</a></p>
+</details>
+<div class="notes muted"><p>입력한 금액과 수수료율은 이 브라우저에서만 계산해요.</p></div>
+<noscript><p>계산기를 사용하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+</section>
+</main>
+<script>
+"use strict";
+
+const format = new Intl.NumberFormat("ko-KR");
+const byId = (id) => document.getElementById(id);
+const form = byId("calculator");
+const result = byId("result");
+const error = byId("error");
+const fields = ["principal", "rate", "basis", "remaining", "waiver"].map(byId);
+
+function parseEntry(raw, decimal = false) {
+  const text = raw.trim();
+  const whole = "(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)";
+  const pattern = decimal ? /^(?:[0-9]+(?:\.[0-9]{1,6})?|\.[0-9]{1,6})$/ : new RegExp("^" + whole + "$");
+  return pattern.test(text) ? Number(text.replaceAll(",", "")) : NaN;
+}
+
+function estimateFee(principal, rateText, basis, remaining, waiver) {
+  const [whole, fraction = ""] = rateText.trim().split(".");
+  const rateUnits = BigInt((whole || "0") + fraction);
+  const divisor = 100n * 10n ** BigInt(fraction.length) * BigInt(basis);
+  const numerator = BigInt(principal - waiver) * rateUnits * BigInt(remaining);
+  return (numerator * 2n + divisor) / (2n * divisor);
+}
+
+function clearResult() {
+  result.hidden = true;
+  error.textContent = "";
+  for (const field of fields) field.removeAttribute("aria-invalid");
+}
+
+function showError(index, message) {
+  const field = fields[index];
+  field.setAttribute("aria-invalid", "true");
+  error.textContent = message;
+  field.focus();
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  clearResult();
+  const [principal, rate, basis, remaining, waiver] = fields.map((field, index) => {
+    if (index === 4 && !field.value.trim()) return 0;
+    return parseEntry(field.value, index === 1);
+  });
+  if (!Number.isSafeInteger(principal) || principal < 1) return showError(0, "미리 갚을 원금을 1원 이상의 정수로 입력해 주세요.");
+  if (!Number.isFinite(rate) || rate > 100) return showError(1, "약정 수수료율을 0~100 사이로 입력해 주세요. 소수점은 여섯 자리까지 입력할 수 있어요.");
+  if (!Number.isSafeInteger(basis) || basis < 1) return showError(2, "계산 기준 기간을 1일 이상의 정수로 입력해 주세요.");
+  if (!Number.isSafeInteger(remaining) || remaining > basis) return showError(3, "잔여일수를 0일부터 계산 기준 기간 사이로 입력해 주세요.");
+  if (!Number.isSafeInteger(waiver) || waiver > principal) return showError(4, "면제 원금을 0원부터 미리 갚을 원금 사이로 입력해 주세요.");
+
+  const fee = estimateFee(principal, fields[1].value, basis, remaining, waiver);
+  result.hidden = false;
+  byId("fee").value = format.format(fee) + "원";
+  byId("net").textContent = format.format(principal - waiver) + "원";
+  byId("used-rate").textContent = rate + "%";
+  byId("used-days").textContent = format.format(remaining) + "일 / " + format.format(basis) + "일";
+});
+form.addEventListener("input", clearResult);
+form.addEventListener("reset", clearResult);
+byId("example").addEventListener("click", () => {
+  const sample = ["100,000,000", "0.6", "1,096", "548", ""];
+  fields.forEach((field, index) => field.value = sample[index]);
+  form.requestSubmit();
+});
+</script>
+</body>
+</html>
